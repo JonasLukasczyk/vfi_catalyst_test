@@ -1,0 +1,28 @@
+[project]
+name = "proxy-sim"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Jonas Lukasczyk", email = "mail@jluk.de" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.4.6",
+    "pillow>=12.3.0",
+    "pycinema",
+    "setuptools>=83.0.0",
+    "numba>=0.66,<0.67",
+    "libra",
+]
+
+[project.scripts]
+proxy-sim = "proxy_sim:main"
+
+[build-system]
+requires = ["uv_build>=0.11.24,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+libra = { path = "../libra" }
+pycinema = { path = "../pycinema" }
