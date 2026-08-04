@@ -16,7 +16,6 @@ from PIL import Image
 import pycinema
 import pycinema.filters
 
-
 # ---------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------
@@ -33,6 +32,7 @@ DEBUG_OUTPUT_DIRECTORY = Path("output_debug")
 
 # Enable or disable debug-image generation.
 DEBUG_ENABLED = True
+# DEBUG_ENABLED = False
 
 # Every reconstructed interior image must have an MS-SSIM value greater
 # than or equal to this threshold.
@@ -68,7 +68,6 @@ SAVED_KEYFRAMES = set()
 # Statistics printed during finalization.
 TOTAL_RENDERED_IMAGES = 0
 TOTAL_INTERVAL_TESTS = 0
-
 
 # ---------------------------------------------------------------------
 # PyCinema filters
@@ -128,22 +127,13 @@ grid = TrivialProducer(registrationName="grid")
 render_view = CreateView("RenderView")
 render_view.Set(
     ViewSize=[512, 512],
-    CenterOfRotation=[31.5, 31.5, 31.5],
-    CameraPosition=[
-        230.91532146488214,
-        -33.37595657553132,
-        52.99811129345846,
-    ],
-    CameraFocalPoint=[
-        31.499999999999993,
-        31.499999999999854,
-        31.5000000000001,
-    ],
-    CameraViewUp=[
-        -0.10115445035308035,
-        0.018686758370143677,
-        0.9946952207763855,
-    ],
+    UseToneMapping=1,
+    Exposure=1.1,
+    CenterOfRotation=[-1.1849682778120041e-05, 900000.00000255, 5.749985575675964e-06],
+    CameraPosition=[7348724.223420893, 2662789.909085992, 5627713.079546011],
+    CameraFocalPoint=[209451.78793137558, 560242.7013696271, -135510.55217661307],
+    CameraViewUp=[-0.16360652257150177, 0.9746067424644167, -0.1528875512098976],
+    CameraViewAngle=24.565270634337498,
     UseColorPaletteForBackground=0,
     OrientationAxesVisibility=0,
     Background=[0.0, 0.0, 0.0],
@@ -160,51 +150,42 @@ layout.SetSize(512, 512)
 
 display = Show(grid, render_view, "UniformGridRepresentation")
 
-scalar_name = "ImageFile"
+scalar_name = "scalars"
 
 color_lut = GetColorTransferFunction(scalar_name)
 color_lut.Set(
+    AutomaticRescaleRangeMode='Never',
     RGBPoints=GenerateRGBPoints(
-        range_min=0.0,
-        range_max=127.61383819580078,
+        preset_name='Fast',
+        range_min=0.3,
+        range_max=1.9,
     ),
     ScalarRangeInitialized=1.0,
 )
 
 opacity_function = GetOpacityTransferFunction(scalar_name)
 opacity_function.Set(
-    Points=[
-        0.0, 0.0, 0.5, 0.0,
-        7.785459518432617, 0.0, 0.5, 0.0,
-        18.955902099609375, 0.0, 0.5, 0.0,
-        127.61383819580078, 1.0, 0.5, 0.0,
-    ],
+    Points=[0.3, 0.0, 0.5, 0.0, 0.3372092882792155, 0.0, 0.5, 0.0, 0.6534883817036946, 0.2053571492433548, 0.5, 0.0, 0.9767441590627031, 0.0, 0.5, 0.0, 1.1093023459116615, 0.1071428656578064, 0.5, 0.0, 1.3139534632364906, 0.0, 0.5, 0.0, 1.9, 0.660714328289032, 0.5, 0.0],
     ScalarRangeInitialized=1,
 )
 
 display.Set(
-    Representation="Volume",
-    ColorArrayName=["POINTS", scalar_name],
+    Representation='Volume',
+    ColorArrayName=['POINTS', scalar_name],
     LookupTable=color_lut,
-    ScalarOpacityUnitDistance=1.7320508075688774,
+    ScalarOpacityUnitDistance=15000,
+    # ScalarOpacityUnitDistance=11815.152683731627,
     ScalarOpacityFunction=opacity_function,
     Shade=1,
-    GlobalIlluminationReach=0.63,
-    VolumetricScatteringBlending=1.1,
-    VolumeAnisotropy=0.08000000000000007,
+    GlobalIlluminationReach=0.4,
+    VolumetricScatteringBlending=2.0,
 )
 
-display.ScaleTransferFunction.Points = [
-    0.0, 0.0, 0.5, 0.0,
-    127.61383819580078, 1.0, 0.5, 0.0,
-]
+display.ScaleTransferFunction.Points = [0.0, 0.0, 0.5, 0.0, 2.9912964785515612, 1.0, 0.5, 0.0]
 
-display.OpacityTransferFunction.Points = [
-    0.0, 0.0, 0.5, 0.0,
-    127.61383819580078, 1.0, 0.5, 0.0,
-]
+display.OpacityTransferFunction.Points = [0.0, 0.0, 0.5, 0.0, 2.9912964785515612, 1.0, 0.5, 0.0]
 
-display.SliceFunction.Origin = [31.5, 31.5, 31.5]
+display.SliceFunction.Origin = [-1.1849682778120041e-05, 900000.00000255, 5.749985575675964e-06]
 
 # ---------------------------------------------------------------------
 # Framebuffer capture
@@ -731,7 +712,6 @@ def catalyst_execute(info):
     }
 
     process_new_frame(frame)
-
 
 def catalyst_finalize():
     """

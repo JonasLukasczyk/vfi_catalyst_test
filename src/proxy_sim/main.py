@@ -9,10 +9,15 @@ import catalyst_conduit as conduit
 from vtkmodules.vtkIOXML import vtkXMLImageDataReader
 from vtkmodules.util.numpy_support import vtk_to_numpy
 
-
 def read_vti(path: Path):
     reader = vtkXMLImageDataReader()
     reader.SetFileName(str(path))
+
+    reader.UpdateInformation()
+    reader.GetPointDataArraySelection().DisableAllArrays()
+    reader.GetPointDataArraySelection().EnableArray("v02")
+    reader.GetPointDataArraySelection().EnableArray("v03")
+
     reader.Update()
 
     image = reader.GetOutput()
@@ -25,10 +30,13 @@ def read_vti(path: Path):
     if point_data.GetNumberOfArrays() == 0:
         raise RuntimeError(f"{path} has no point-data arrays")
 
-    array = point_data.GetArray(0)
-    array_name = array.GetName() or "scalars"
+    v02 = point_data.GetArray('v02')
+    v03 = point_data.GetArray('v03')
 
-    values = vtk_to_numpy(array)
+    v02_np = vtk_to_numpy(v02)
+    v03_np = vtk_to_numpy(v03)
+
+    values = v02_np + 2*v03_np
 
     # Catalyst/Blueprint expects a flat contiguous array.
     values = np.ascontiguousarray(values)
@@ -37,7 +45,7 @@ def read_vti(path: Path):
         "dims": dims,
         "origin": origin,
         "spacing": spacing,
-        "array_name": array_name,
+        "array_name": "scalars",
         "values": values,
     }
 
@@ -111,7 +119,7 @@ def run(vti_files: list[Path], pipeline: Path) -> None:
 
     try:
         for step, vti_file in enumerate(vti_files):
-            print(f"[demo] timestep {step}: {vti_file}")
+            print(f"[demo] timestep {step}/{len(vti_files)} : {vti_file}")
 
             timestep_data = read_vti(vti_file)
             exec_node = make_execute_node(
@@ -128,16 +136,28 @@ def run(vti_files: list[Path], pipeline: Path) -> None:
 
 def main() -> None:
 
-    root = '/home/jones/projects/catalyst-demo/'
-    data_path = root + 'data/ViscousFingers.cdb/run01/'
-    file_paths = [
-            data_path+
-('0000'+str(i))[-3:] + '_density_' + ('0000'+str(i))[-3:] + '_064_2.0.vti' for i in range(40,60,1)
 
-            ]
+    root= '/mnt/archive/data/sci_vis_2018/yA31_500/'
+    file_paths = sorted(str(f.resolve()) for f in Path(root).iterdir() if f.is_file())
+
+    # file_paths = file_paths[40:41]
+
+
+#     data_path = root + 'data/ViscousFingers.cdb/run01/'
+#     file_paths = [
+#             data_path+
+# ('0000'+str(i))[-3:] + '_density_' + ('0000'+str(i))[-3:] + '_064_2.0.vti' for i in range(40,60,1)
+#             ]
+
+#     root = '/home/jones/projects/catalyst-demo/'
+#     data_path = root + 'data/ViscousFingers.cdb/run01/'
+#     file_paths = [
+#             data_path+
+# ('0000'+str(i))[-3:] + '_density_' + ('0000'+str(i))[-3:] + '_064_2.0.vti' for i in range(40,60,1)
+#             ]
     file_paths = [Path(f) for f in file_paths]
     print(file_paths)
-    pipeline_path = Path(root + '/proxy-sim/pipe.py')
+    pipeline_path = Path('/home/jones/projects/catalyst-demo/proxy-sim/pipe.py')
     run(file_paths, pipeline_path)
 
 if __name__ == "__main__":
